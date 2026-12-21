@@ -46,6 +46,7 @@ EXPORT_ICON = ICONS_DIR / 'export.png'
 MEMORY_ICON = ICONS_DIR / 'memory.png'
 FOLDER_ICON = ICONS_DIR / 'folder.png'
 CONFIRM_ICON = ICONS_DIR / 'confirm.png'
+EDIT_ICON = ICONS_DIR / 'edit.png'
 WOS_IMG = IMAGES_DIR / 'wos.png'
 
 
@@ -285,11 +286,11 @@ class ExportTopLevel(ttk.Toplevel):
     to choose the path where the export will be saved.
     """
     def __init__(self, master: tk.Misc, language: Language) -> None:
-        """Initializes the export top level.
+        """initializes the export top level.
 
-        Args:
-            master: Parent widget.
-            language: Language configuration.
+        args:
+            master: parent widget.
+            language: language configuration.
         """
         super().__init__(master)
         self.folder_icon = image_tk(FOLDER_ICON, (32, 32))
@@ -315,6 +316,70 @@ class ExportTopLevel(ttk.Toplevel):
         self.confirm_button = ttk.Button(self, bootstyle='outline-success')
         self.confirm_button.configure(text=language.get('confirm'))
         self.confirm_button.pack(side=tk.BOTTOM, fill=tk.X)
+
+
+class EditTopLevel(ttk.Toplevel):
+    """Represents the window used by the user 
+    to edit player informations.
+    """
+    def __init__(self, master: tk.Misc, language: Language, id_: str, name: str, class_: str, classes: List[str]) -> None:
+        """initializes the edit top level.
+
+        args:
+            master: parent widget.
+            language: language configuration.
+        """
+        super().__init__(master)
+        self.configure(padx=10, pady=10)
+        self.title(language.get('wos - edit'))
+
+        title_label = ttk.Label(self)
+        title_label.configure(anchor=tk.CENTER)
+        title_label.configure(text=language.get('edit player informations'))
+        title_label.pack(side=tk.TOP, fill=tk.X)
+        
+        id_frame = ttk.Frame(self)
+        id_frame.pack(side=tk.TOP, fill=tk.X, pady=10)
+
+        id_label = ttk.Label(id_frame)
+        id_label.configure(anchor=tk.CENTER)
+        id_label.configure(text=language.get('id'))
+        id_label.pack(side=tk.TOP, fill=tk.X, expand=tk.YES)
+
+        self.id_entry = ttk.Entry(id_frame)
+        self.id_entry.insert(tk.END, id_)
+        self.id_entry.pack(side=tk.TOP, fill=tk.X, expand=tk.YES)
+
+        name_frame = ttk.Frame(self)
+        name_frame.pack(side=tk.TOP, fill=tk.X, pady=10)
+
+        name_label = ttk.Label(name_frame)
+        name_label.configure(anchor=tk.CENTER)
+        name_label.configure(text=language.get('name'))
+        name_label.pack(side=tk.TOP, fill=tk.X, expand=tk.YES)
+
+        self.name_entry = ttk.Entry(name_frame)
+        self.name_entry.insert(tk.END, name)
+        self.name_entry.pack(side=tk.TOP, fill=tk.X, expand=tk.YES)
+
+        class_frame = ttk.Frame(self)
+        class_frame.pack(side=tk.TOP, fill=tk.X, pady=10)
+
+        class_label = ttk.Label(class_frame)
+        class_label.configure(anchor=tk.CENTER)
+        class_label.configure(text=language.get('class'))
+        class_label.pack(side=tk.TOP, fill=tk.X)
+
+        self.class_variable = ttk.StringVar()
+        self.class_variable.set(class_)
+
+        self.class_combobox = ttk.Combobox(class_frame, textvariable=self.class_variable, values=classes)
+        self.class_combobox.pack(side=tk.TOP, fill=tk.X)
+        
+        self.save_button = ttk.Button(self)
+        self.save_button.configure(text=language.get('save'))
+        self.save_button.configure(bootstyle='outline-success')
+        self.save_button.pack(side=tk.BOTTOM, fill=tk.X)
 
 
 class HomePage(ttk.Frame):
@@ -437,6 +502,7 @@ class MeterPage(ttk.Frame):
         self.received_icon = image_tk(RECEIVED_ICON, self.icon_size)
         self.reset_icon = image_tk(RESET_ICON, self.icon_size)
         self.export_icon = image_tk(EXPORT_ICON, self.icon_size)
+        self.edit_icon = image_tk(EDIT_ICON, self.icon_size)
 
         frame = ttk.Frame(self)
         frame.pack(side=tk.TOP, fill=tk.BOTH, expand=tk.YES)
@@ -460,6 +526,11 @@ class MeterPage(ttk.Frame):
         self.reset_button.configure(image=self.reset_icon, compound=tk.LEFT)
         self.reset_button.configure(text=language.get('reset'))
         self.reset_button.pack(side=tk.LEFT, fill=tk.X, expand=tk.YES)
+
+        self.edit_button = ttk.Button(button_frame)
+        self.edit_button.configure(image=self.edit_icon, compound=tk.LEFT)
+        self.edit_button.configure(text=language.get('edit player'))
+        self.edit_button.pack(side=tk.LEFT, fill=tk.X, expand=tk.YES)
 
         self.export_button = ttk.Button(button_frame)
         self.export_button.configure(image=self.export_icon, compound=tk.LEFT)
@@ -712,7 +783,7 @@ class Application(ttk.App):
         self.apply_style()
         self.active_meter_page()
         
-        # Disabling home and payload nav buttons.
+        # Disabling not used widgets.
         self.navbar.home_button.pack_forget()
         self.navbar.payload_button.pack_forget()
 
@@ -743,6 +814,7 @@ class Application(ttk.App):
         self.meter_page.notebook.tab(self.meter_page.received_page, text=self.language.get('received'))
         self.meter_page.reset_button.configure(text=self.language.get('reset'))
         self.meter_page.export_button.configure(text=self.language.get('export'))
+        self.meter_page.edit_button.configure(text=self.language.get('edit player'))
 
         self.meter_page.damage_page.treeview.heading('id', text=self.language.get('id'))
         self.meter_page.damage_page.treeview.heading('name', text=self.language.get('name'))
@@ -793,6 +865,11 @@ class Application(ttk.App):
             if isinstance(widget, ttk.Entry) or isinstance(widget, ttk.Menu) or isinstance(widget, tk.Text):
                 widget.configure(font=self.font)
 
+            if isinstance(widget, ttk.Combobox):
+                widget.configure(font=self.font)
+                popdown = widget.tk.call('ttk::combobox::PopdownWindow', widget)
+                widget.tk.call(f'{popdown}.f.l', 'configure', '-font', self.font)
+
             for children in widget.winfo_children():
                 direct_change(children)
 
@@ -834,12 +911,14 @@ class Application(ttk.App):
         self.meter_page.received_icon = image_tk(RECEIVED_ICON, self.meter_page.icon_size)
         self.meter_page.reset_icon = image_tk(RESET_ICON, self.meter_page.icon_size)
         self.meter_page.export_icon = image_tk(EXPORT_ICON, self.meter_page.icon_size)
+        self.meter_page.edit_icon = image_tk(EDIT_ICON, self.meter_page.icon_size)
 
         self.meter_page.notebook.tab(self.meter_page.damage_page, image=self.meter_page.damage_icon)
         self.meter_page.notebook.tab(self.meter_page.healing_page, image=self.meter_page.healing_icon)
         self.meter_page.notebook.tab(self.meter_page.received_page, image=self.meter_page.received_icon)
         self.meter_page.reset_button.configure(image=self.meter_page.reset_icon)
         self.meter_page.export_button.configure(image=self.meter_page.export_icon)
+        self.meter_page.edit_button.configure(image=self.meter_page.edit_icon)
 
         # chat page.
         self.chat_page.search_icon = image_tk(SEARCH_ICON, self.chat_page.icon_size)
@@ -906,7 +985,6 @@ class Application(ttk.App):
         self.icon_size = tuple(size + 2 for size in self.icon_size)
         self.apply_style()
 
-
     def zoom_out(self) -> None:
         """Applies an reduction in font size to all text.
         """
@@ -934,6 +1012,14 @@ class Application(ttk.App):
 
         return export
     
+    def open_edit_toplevel(self, id_: str, name: str, class_: str, classes: List[str]) -> EditTopLevel:
+        """Open the edit top level.
+        """
+        edit = EditTopLevel(self, self.language, id_, name, class_, classes)
+        self.apply_style()
+
+        return edit
+
     def open_directory_dialog(self, initialdir: str) -> filedialog.Directory:
         """Open the directory dialog.
         """
@@ -1158,4 +1244,72 @@ class Application(ttk.App):
 
         for iid in selection:
             return treeview.item(iid, 'values')
-    
+
+    def get_damage_selection(self) -> Optional[Tuple]:
+        """Returns the values of the selected row in the damage table.
+
+        Returns:
+            The selected row values, or None if no row is selected.
+        """
+        treeview = self.meter_page.damage_page.treeview
+        selection = treeview.selection()
+
+        if not selection:
+            return None
+
+        for iid in selection:
+            return treeview.item(iid, 'values')
+
+    def get_healing_selection(self) -> Optional[Tuple]:
+        """Returns the values of the selected row in the healing table.
+
+        Returns:
+            The selected row values, or None if no row is selected.
+        """
+        treeview = self.meter_page.healing_page.treeview
+        selection = treeview.selection()
+
+        if not selection:
+            return None
+
+        for iid in selection:
+            return treeview.item(iid, 'values')
+
+    def get_received_selection(self) -> Optional[Tuple]:
+        """Returns the values of the selected row in the received table.
+
+        Returns:
+            The selected row values, or None if no row is selected.
+        """
+        treeview = self.meter_page.received_page.treeview
+        selection = treeview.selection()
+
+        if not selection:
+            return None
+
+        for iid in selection:
+            return treeview.item(iid, 'values')
+
+    def get_meter_selection(self) -> Optional[Tuple]:
+        """Returns the selected row from the active meter tab.
+
+        Checks which meter page is currently displayed and retrieves the
+        selection from its corresponding table.
+
+        Returns:
+            The selected row values, or None if no row is selected or the
+            active tab is not a recognized meter page.
+        """
+        selected = self.meter_page.notebook.nametowidget(self.meter_page.notebook.select())
+
+        if selected == self.meter_page.damage_page:
+            return self.get_damage_selection()
+
+        elif selected == self.meter_page.healing_page:
+            return self.get_healing_selection()
+
+        elif selected == self.meter_page.received_page():
+            return self.get_received_selection()
+
+        return None
+

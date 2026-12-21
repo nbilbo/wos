@@ -23,3 +23,4 @@ https://www.flaticon.com/free-icon/search_1265516?term=search&related_id=1265516
 <a href="https://www.flaticon.com/free-icons/files" title="files icons">Files icons created by Magnific - Flaticon</a>
 <a href="https://www.flaticon.com/free-icons/confirm" title="confirm icons">Confirm icons created by hqrloveq - Flaticon</a>
 <a href="https://www.flaticon.com/free-icons/radar" title="radar icons">Radar icons created by DinosoftLabs - Flaticon</a>
+<a href="https://www.flaticon.com/free-icons/edit" title="edit icons">Edit icons created by Magnific - Flaticon</a>

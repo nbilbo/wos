@@ -8,6 +8,7 @@ from datetime import datetime
 from tkinter import filedialog
 from typing import Dict
 from typing import List
+from typing import Optional
 from pprint import pprint
 
 # third party.
@@ -20,6 +21,7 @@ from app.application import AboutTopLevel
 from app.application import Application
 from app.application import ChatPage
 from app.application import DamagePage
+from app.application import EditTopLevel
 from app.application import ExportTopLevel
 from app.application import HealingPage
 from app.application import MenuBar
@@ -173,6 +175,18 @@ class Constructor(object):
         export_button = page.export_button
         export_button.configure(command=self.handle_application_open_export)
 
+        edit_button = page.edit_button
+        edit_button.configure(command=self.handle_application_open_edit)
+
+        damage_treeview = page.damage_page.treeview
+        damage_treeview.bind('<Double-1>', lambda _event: self.handle_application_open_edit())
+
+        healing_treeview = page.healing_page.treeview
+        healing_treeview.bind('<Double-1>', lambda _event: self.handle_application_open_edit())
+
+        received_treeview = page.received_page.treeview
+        received_treeview.bind('<Double-1>', lambda _event: self.handle_application_open_edit())
+
     def bind_chat_page(self, page: ChatPage) -> None:
         """Connects the chat page controls and selection events.
 
@@ -214,6 +228,15 @@ class Constructor(object):
 
         confirm_button = export.confirm_button
         confirm_button.configure(command=lambda: self.handle_application_confirm_export(export))
+
+    def bind_edit_toplevel(self, edit: EditTopLevel) -> None:
+        """Connects the edit window's save button to its confirmation handler.
+
+        Args:
+            edit: Edit window whose save button will be configured.
+        """
+        save_button = edit.save_button
+        save_button.configure(command=lambda: self.handle_application_confirm_edit(edit))
 
     def handle_application_portuguese(self) -> None:
         """Switches the application interface to Brazilian Portuguese.
@@ -333,6 +356,23 @@ class Constructor(object):
         self.application.clear_chat()
         self.application.set_chat_text('')
 
+    def handle_application_open_edit(self) -> None:
+        """Opens the edit window.
+        """
+        selection = self.application.get_meter_selection()
+
+        if selection is None:
+            return
+
+        id_ = selection[1]
+        name = selection[2]
+        class_ = selection[3]
+        classes = [self.application.language.get(class_ ) for class_ in self.identity.classes.values()]
+
+        edit = self.application.open_edit_toplevel(id_, name, class_, classes)
+        self.bind_edit_toplevel(edit)
+        edit.grab_set()
+
     def handle_application_open_export(self) -> None:
         """Opens the export window and sets the desktop as its initial directory.
         """
@@ -382,6 +422,53 @@ class Constructor(object):
 
         export.destroy()
         self.application.show_info_messagebox(self.application.language.get('info'), self.application.language.get('success'))
+
+    def handle_application_confirm_edit(self, edit: EditTopLevel) -> None:
+        """Validates and saves the player information entered in the edit window.
+
+        Checks the player ID, name, and class before updating the identity
+        records. Displays an error message if any value is invalid; otherwise,
+        closes the edit window and displays a success message.
+
+        Args:
+            edit: Edit window containing the player information to save.
+        """
+        player_id = edit.id_entry.get().strip()
+        player_name = edit.name_entry.get().strip()
+        player_class = edit.class_variable.get().strip()
+        player_class_id = self.get_class_id(player_class)
+
+        if not len(player_id) or not player_id.isnumeric():
+            title = self.application.language.get('error')
+            message = self.application.language.get('invalid player id')
+            self.application.show_info_messagebox(title, message)
+            return
+
+        if not len(player_name):
+            title = self.application.language.get('error')
+            message = self.application.language.get('invalid player name')
+            self.application.show_info_messagebox(title, message)
+            return
+
+        if not len(player_class):
+            title = self.application.language.get('error')
+            message = self.application.language.get('invalid player class')
+            self.application.show_info_messagebox(title, message)
+            return
+
+        if not player_class_id:
+            title = self.application.language.get('error')
+            message = self.application.language.get('invalid class id')
+            self.application.show_info_messagebox(title, message)
+            return
+
+        self.identity.register_player(int(player_id), player_name)
+        self.identity.register_player_class(int(player_id), player_class_id)
+
+        edit.destroy()
+        title = self.application.language.get('success')
+        message = self.application.language.get('success') 
+        self.application.show_info_messagebox(title, message)
 
     def export_table_txt(self, filename: str, title: str, data: Dict) -> None:
         """Writes table data to a formatted text file.
@@ -796,6 +883,24 @@ class Constructor(object):
                 data.append(message)
 
         return data
+
+    def get_class_id(self, class_name: str) -> Optional[int]:
+        """Finds the numeric class ID matching a translated class name.
+
+        The comparison is case-insensitive and uses the active interface
+        language to translate the stored class definitions.
+
+        Args:
+            class_name: Translated class name selected in the edit window.
+
+        Returns:
+            The numeric class ID if a matching class is found, otherwise None.
+        """
+        for key, value in self.identity.classes.items():
+            if self.application.language.get(value).lower() == class_name.lower():
+                return int(key)
+
+        return None
 
     def start(self) -> None:
         """Starts packet capture and the application's main event loop.
