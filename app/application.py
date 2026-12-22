@@ -1308,7 +1308,7 @@ class Application(ttk.App):
         elif selected == self.meter_page.healing_page:
             return self.get_healing_selection()
 
-        elif selected == self.meter_page.received_page():
+        elif selected == self.meter_page.received_page:
             return self.get_received_selection()
 
         return None
