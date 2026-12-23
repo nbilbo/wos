@@ -27,6 +27,7 @@ LANGUAGE = {
     'healing': 'Healing',
     'received': 'Received',
     'rank': 'Rank',
+    'buffs': 'Buffs',
     'reset': 'Reset',
     'ascending': 'Ascending',
     'descending': 'Descending',

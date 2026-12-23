@@ -1,4 +1,3 @@
-
 # default.
 import logging
 import os
@@ -242,18 +241,21 @@ class Constructor(object):
     def handle_application_portuguese(self) -> None:
         """Switches the application interface to Brazilian Portuguese.
         """
+        self.location.consumable_names = self.location.load_consumable_names('pt_BR')
         self.application.language.set_language('pt_BR')
         self.application.update_language()
 
     def handle_application_english(self) -> None:
         """Switches the application interface to English.
         """
+        self.location.consumable_names = self.location.load_consumable_names('en_US')
         self.application.language.set_language('en_US')
         self.application.update_language()
 
     def handle_application_spanish(self) -> None:
         """Switches the application interface to Spanish.
         """
+        self.location.consumable_names = self.location.load_consumable_names('es_ES')
         self.application.language.set_language('es_ES')
         self.application.update_language()
 
@@ -798,7 +800,7 @@ class Constructor(object):
             player_name = self.identity.players_name.get(str(player_id), str(player_id))
             player_class = self.identity.players_class.get(str(player_id), -1)
             player_class_name = self.identity.classes.get(str(player_class))
-            self.application.insert_location(player_id, player_name, player_class_name)
+            self.application.insert_location(player_id, player_name, player_class_name, self.location.describe_buffs(player_id))
 
         self.application.after(1000, self.refresh_application_location)
 

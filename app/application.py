@@ -571,21 +571,32 @@ class LocationPage(ttk.Frame):
         
         scrolled = ttk.Frame(self)
         scrolled.pack(side=tk.TOP, fill=tk.BOTH, expand=tk.YES)
+
+        horizontal_scrollbar = ttk.Scrollbar(scrolled, orient=tk.HORIZONTAL)
+        vertical_scrollbar = ttk.Scrollbar(scrolled, orient=tk.VERTICAL)
         
-        columns = ('id', 'name', 'class')
+        columns = ('id', 'name', 'class', 'buffs')
         self.treeview = ttk.Treeview(scrolled, columns=columns, show='headings')
+
         self.treeview.heading('id', text=language.get('id'))
         self.treeview.heading('name', text=language.get('name'))
         self.treeview.heading('class', text=language.get('class'))
-        self.treeview.column('id', width=100, minwidth=100, anchor=tk.CENTER, stretch=tk.YES)
+        self.treeview.heading('buffs', text=language.get('buffs'))
+
+        self.treeview.column('id', width=50, minwidth=50, anchor=tk.CENTER, stretch=tk.YES)
         self.treeview.column('name', width=100, minwidth=100, anchor=tk.CENTER, stretch=tk.YES)
         self.treeview.column('class', width=100, minwidth=100, anchor=tk.CENTER, stretch=tk.YES)
-        self.treeview.pack(side=tk.LEFT, fill=tk.BOTH, expand=tk.YES)
+        self.treeview.column('buffs', width=100, minwidth=100, anchor=tk.CENTER, stretch=tk.YES)
 
-        vertical_scrollbar = ttk.Scrollbar(scrolled, orient=tk.VERTICAL)
-        vertical_scrollbar.configure(command=self.treeview.yview)
-        vertical_scrollbar.pack(side=tk.LEFT, fill=tk.Y)
         self.treeview.configure(yscrollcommand=vertical_scrollbar.set)
+        self.treeview.configure(xscrollcommand=horizontal_scrollbar.set)
+
+        horizontal_scrollbar.configure(command=self.treeview.xview)
+        vertical_scrollbar.configure(command=self.treeview.yview)
+
+        horizontal_scrollbar.pack(side=tk.BOTTOM, fill=tk.X)
+        self.treeview.pack(side=tk.LEFT, fill=tk.BOTH, expand=tk.YES)
+        vertical_scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
 
 
 class DamagePage(ttk.Frame):
@@ -846,6 +857,7 @@ class Application(ttk.App):
         self.location_page.treeview.heading('id', text=self.language.get('id'))
         self.location_page.treeview.heading('name', text=self.language.get('name'))
         self.location_page.treeview.heading('class', text=self.language.get('class'))
+        self.location_page.treeview.heading('buffs', text=self.language.get('buffs'))
 
         self.footer.copyright_label.configure(text=self.language.get('copyright'))
 
@@ -1070,7 +1082,7 @@ class Application(ttk.App):
         treeview = self.chat_page.treeview
         treeview.insert('', tk.END, values=(id_, name, message, time))
 
-    def insert_location(self, id_: str, name: str, class_: str) -> None:
+    def insert_location(self, id_: str, name: str, class_: str, buffs: List[str]) -> None:
         """Insert a new value in the location page treeview.
 
         Args:
@@ -1079,7 +1091,10 @@ class Application(ttk.App):
             class_: Class Column.
         """
         treeview = self.location_page.treeview
-        treeview.insert('', tk.END, values=(id_, name, self.language.get(class_)))
+        player = treeview.insert('', tk.END, open=True, values=(id_, name, self.language.get(class_), len(buffs)))
+        
+        for buff in buffs:
+            treeview.insert(player, tk.END, values=('', '', '', buff))
 
     def insert_damage(self, rank: str, id_: str, name: str, class_: str, damage: str) -> None:
         """Insert a new value in the damage page treeview.

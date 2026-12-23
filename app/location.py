@@ -1,9 +1,16 @@
 # default.
+import json
 import logging
 import struct
 import threading
+import time
+from pathlib import Path
 from typing import Dict
+from typing import List
 from typing import Tuple
+
+# local.
+from app.settings import Settings
 
 
 class Location:
@@ -18,13 +25,88 @@ class Location:
     PLAYER_ID_MIN = 0x00000100
     MAX_CLASS_ID = 20
 
+    BUFF_TAG = 429
+    BUFF_BODY = struct.Struct('<IIIiHH')
+    BUFF_OPERATIONS = (0x00040000, 0x00040800)
+    
+    DATABASE_DIR = Path('database')
+    CONSUMABLE_DIR = DATABASE_DIR / 'consumable_names'
+    CONSUMABLE_CATEGORIES_FILE = Path('database') / Path('consumable_categories.json')
+
     def __init__(self) -> None:
-        """Initializes an empty roster."""
+        """Initializes an empty Location.
+        """
+        self.settings = Settings()
+        
         # A dictionary used as an ordered set of player ids.
         self.players: Dict[int, None] = {}
 
+        # player id -> slot -> (item id, expiry in epoch seconds or None)
+        self.buffs: Dict[int, Dict] = {}
+
+        self.consumable_names = self.load_consumable_names(self.settings.language)
+        self.consumable_categories = self.load_consumable_categories_names()
+
         # The sniffer thread writes and the main thread reads.
         self.lock = threading.Lock()
+
+    def load_consumable_names(self, language: str) -> Dict:
+        filename = self.CONSUMABLE_DIR / f'{language}.json'
+
+        if not filename.exists():
+            return {}
+
+        with filename.open('r', encoding='utf-8') as file:
+            return json.load(file)
+
+    def load_consumable_categories_names(self) -> Dict:
+        if not self.CONSUMABLE_CATEGORIES_FILE.exists():
+            return {}
+
+        with self.CONSUMABLE_CATEGORIES_FILE.open('r', encoding='utf-8') as file:
+            return json.load(file)
+
+    def read_buff(self, body: bytes) -> bool:
+        """Stores a consumable buff of a player."""
+        if len(body) != self.BUFF_BODY.size:
+            return False
+
+        operation, target, influence, duration, _, item = self.BUFF_BODY.unpack(body)
+
+        if operation not in self.BUFF_OPERATIONS or not item or not self.is_player(target):
+            return False
+
+        # A new potion, food or scroll replaces the one of the same category.
+        slot = self.consumable_categories.get(str(item)) or influence
+        expiry = None if duration < 0 else time.time() + duration / 1000
+
+        with self.lock:
+            self.buffs.setdefault(target, {})[slot] = (item, expiry)
+
+        return True
+
+    def describe_buffs(self, player_id: int) -> List[str]:
+        """Returns the active buffs of a player as 'name (mm:ss), ...'."""
+        now = time.time()
+
+        with self.lock:
+            buffs = list(self.buffs.get(player_id, {}).values())
+
+        texts = []
+
+        for item, expiry in buffs:
+            if expiry is not None and expiry <= now:
+                continue
+
+            text = self.consumable_names.get(str(item), f'#{item}')
+
+            if expiry is not None:
+                minutes, seconds = divmod(int(expiry - now), 60)
+                text = f'{text} ({minutes}:{seconds:02d})'
+
+            texts.append(text)
+
+        return texts
 
     def is_player(self, entity_id: int) -> bool:
         """Checks whether an entity ID matches the player ID format.
@@ -57,6 +139,7 @@ class Location:
         if tag == self.AREA_TAG:
             with self.lock:
                 self.players.clear()
+                self.buffs.clear()
 
             return True
 
@@ -65,8 +148,12 @@ class Location:
 
             with self.lock:
                 self.players.pop(entity_id, None)
+                self.buffs.pop(entity_id, None)
 
             return True
+
+        if tag == self.BUFF_TAG:
+            return self.read_buff(body)
 
         if tag != self.TAG or not body:
             return False

@@ -28,6 +28,7 @@ LANGUAGE = {
     'healing': 'Cura',
     'received': 'Recebido',
     'rank': 'Classificação',
+    'buffs': 'Melhorias',
     'reset': 'Resetar',
     'ascending': 'Ascendente',
     'descending': 'Descendente',
