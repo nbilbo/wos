@@ -1,3 +1,4 @@
+
 # default.
 import json
 import logging
@@ -18,7 +19,10 @@ class Location:
 
     The roster is reset when an area is loaded (tag 7), players are added by
     location messages (tag 25) and removed when their entity leaves (tag 13).
+
+    Consumable buffs and minion ownership are also tracked for each player.
     """
+
     AREA_TAG = 7
     REMOVE_TAG = 13
     TAG = 25
@@ -28,29 +32,46 @@ class Location:
     BUFF_TAG = 429
     BUFF_BODY = struct.Struct('<IIIiHH')
     BUFF_OPERATIONS = (0x00040000, 0x00040800)
-    
+
     DATABASE_DIR = Path('database')
     CONSUMABLE_DIR = DATABASE_DIR / 'consumable_names'
-    CONSUMABLE_CATEGORIES_FILE = Path('database') / Path('consumable_categories.json')
+    MOB_TYPES_DIR = DATABASE_DIR / 'mob_types'
+    VOID_MOB_TYPES = MOB_TYPES_DIR / 'void.json'
+    CONSUMABLE_CATEGORIES_FILE = Path('database') / 'consumable_categories.json'
 
     def __init__(self) -> None:
-        """Initializes an empty Location.
+        """Initialize the location tracker and its data collections.
+
+        Loads consumable names, consumable categories and minion type names
+        using the language configured in the application.
         """
         self.settings = Settings()
-        
+
         # A dictionary used as an ordered set of player ids.
         self.players: Dict[int, None] = {}
+        self.spawn_owners: Dict[int, Tuple[int]] = {}
 
         # player id -> slot -> (item id, expiry in epoch seconds or None)
         self.buffs: Dict[int, Dict] = {}
 
         self.consumable_names = self.load_consumable_names(self.settings.language)
         self.consumable_categories = self.load_consumable_categories_names()
+        self.mob_types = self.load_mob_types(self.settings.language)
+        self.void_mob_types = self.load_void_mob_types()
 
         # The sniffer thread writes and the main thread reads.
         self.lock = threading.Lock()
 
     def load_consumable_names(self, language: str) -> Dict:
+        """Load consumable names for the selected language.
+
+        Args:
+            language: Language code used to select the consumable names file.
+
+        Returns:
+            A dictionary mapping consumable IDs to their translated names.
+            Returns an empty dictionary if the file does not exist.
+        """
         filename = self.CONSUMABLE_DIR / f'{language}.json'
 
         if not filename.exists():
@@ -60,14 +81,77 @@ class Location:
             return json.load(file)
 
     def load_consumable_categories_names(self) -> Dict:
+        """Load the categories associated with consumable items.
+
+        Returns:
+            A dictionary mapping consumable IDs to their category identifiers.
+            Returns an empty dictionary if the database file does not exist.
+        """
         if not self.CONSUMABLE_CATEGORIES_FILE.exists():
             return {}
 
         with self.CONSUMABLE_CATEGORIES_FILE.open('r', encoding='utf-8') as file:
             return json.load(file)
 
+    def load_mob_types(self, language: str) -> Dict:
+        """Load minion type information for the selected language.
+
+        Args:
+            language: Language code used to select the minion types file.
+
+        Returns:
+            A dictionary containing minion type IDs and their translated
+            information. Returns an empty dictionary if the file does not exist.
+        """
+        filename = self.MOB_TYPES_DIR / f'{language}.json'
+
+        if not filename.exists():
+            return {}
+
+        with filename.open('r', encoding='utf-8') as file:
+            return json.load(file)
+
+    def load_void_mob_types(self) -> Dict:
+        """Load minion types that should be ignored.
+
+        Returns:
+            A dictionary containing the excluded minion type IDs and their
+            associated data. Returns an empty dictionary if the file is absent.
+        """
+        if not self.VOID_MOB_TYPES.exists():
+            return {}
+
+        with self.VOID_MOB_TYPES.open('r', encoding='utf-8') as file:
+            return json.load(file)
+
+    def register_spawn(self, spawn: Tuple[int, int, int]) -> None:
+        """Register a minion and associate it with its owner.
+
+        Args:
+            spawn: Tuple containing the minion type ID, entity ID and owner ID.
+                The spawn is ignored if the owner is not a valid player or
+                the minion type is included in the exclusion list.
+        """
+        type_id, entity_id, owner_id = spawn
+
+        if not self.is_player(owner_id) or str(type_id) in self.void_mob_types:
+            return
+
+        with self.lock:
+            self.spawn_owners[owner_id] = (type_id, entity_id)
+
     def read_buff(self, body: bytes) -> bool:
-        """Stores a consumable buff of a player."""
+        """Read and register a consumable buff message.
+
+        Validates the message structure, operation, target player and item ID.
+        A new buff replaces an existing buff belonging to the same category.
+
+        Args:
+            body: Raw message body containing the buff information.
+
+        Returns:
+            True if the buff was successfully registered, False otherwise.
+        """
         if len(body) != self.BUFF_BODY.size:
             return False
 
@@ -86,7 +170,17 @@ class Location:
         return True
 
     def describe_buffs(self, player_id: int) -> List[str]:
-        """Returns the active buffs of a player as 'name (mm:ss), ...'."""
+        """Return the active consumable buffs of a player.
+
+        Expired buffs are omitted. Timed buffs include their remaining duration
+        in minutes and seconds.
+
+        Args:
+            player_id: ID of the player whose buffs should be retrieved.
+
+        Returns:
+            A list of formatted buff names and remaining durations.
+        """
         now = time.time()
 
         with self.lock:
@@ -108,38 +202,71 @@ class Location:
 
         return texts
 
+    def describe_mob_type(self, player_id: int) -> str:
+        """Return the minion type associated with a player.
+
+        Args:
+            player_id: ID of the player who owns the minion.
+
+        Returns:
+            The minion type ID and translated name, or an empty string if
+            the player has no registered minion.
+        """
+        with self.lock:
+            type_id, _ = self.spawn_owners.get(player_id, (None, None))
+
+        if type_id is None:
+            return ''
+
+        name = self.mob_types.get(str(type_id), {}).get('name', '')
+
+        return f'{type_id} {name}'
+
     def is_player(self, entity_id: int) -> bool:
-        """Checks whether an entity ID matches the player ID format.
+        """Check whether an entity ID matches the player ID format.
 
         Args:
             entity_id: Entity identifier to validate.
 
         Returns:
             True if the highest byte is zero and the ID is at least
-            PLAYER_ID_MIN.
+            PLAYER_ID_MIN, False otherwise.
         """
         return (entity_id >> 24) == 0 and entity_id >= self.PLAYER_ID_MIN
 
     def get_players(self) -> Tuple[int, ...]:
-        """Returns the IDs of the players in the area."""
+        """Return the IDs of the players currently in the area.
+
+        Returns:
+            A tuple containing the registered player IDs.
+        """
         with self.lock:
             return tuple(self.players)
 
     def read(self, tag: int, body: bytes) -> bool:
-        """Updates the roster from an area, location or removal message.
+        """Process an area, location, removal or buff message.
+
+        Area messages clear the current roster and associated data. Location
+        messages register valid players, removal messages delete an entity
+        and its associated information, and buff messages update consumable
+        effects.
 
         Args:
             tag: Message identifier.
-            body: Raw message body. Location: a 1 byte count followed by
-                that many 32-bit little-endian IDs. Removal: one 32-bit ID.
+            body: Raw message body. Location messages contain a one-byte
+                player count followed by 32-bit little-endian entity IDs.
+                Removal messages contain one 32-bit entity ID. Buff messages
+                contain the structure defined by BUFF_BODY.
 
         Returns:
-            True if the message was processed, False otherwise.
+            True if the message was processed successfully, False if the
+            message is invalid or has an unsupported tag.
         """
         if tag == self.AREA_TAG:
             with self.lock:
                 self.players.clear()
                 self.buffs.clear()
+                self.spawn_owners.clear()
 
             return True
 
@@ -149,6 +276,9 @@ class Location:
             with self.lock:
                 self.players.pop(entity_id, None)
                 self.buffs.pop(entity_id, None)
+                for owner_id, (_, minion_id) in list(self.spawn_owners.items()):
+                    if entity_id in (owner_id, minion_id):
+                        del self.spawn_owners[owner_id]
 
             return True
 
@@ -172,3 +302,4 @@ class Location:
                     self.players[entity_id] = None
 
         return True
+

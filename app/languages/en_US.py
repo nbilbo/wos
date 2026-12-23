@@ -28,6 +28,7 @@ LANGUAGE = {
     'received': 'Received',
     'rank': 'Rank',
     'buffs': 'Buffs',
+    'minion': 'Minion',
     'reset': 'Reset',
     'ascending': 'Ascending',
     'descending': 'Descending',

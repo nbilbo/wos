@@ -575,17 +575,20 @@ class LocationPage(ttk.Frame):
         horizontal_scrollbar = ttk.Scrollbar(scrolled, orient=tk.HORIZONTAL)
         vertical_scrollbar = ttk.Scrollbar(scrolled, orient=tk.VERTICAL)
         
-        columns = ('id', 'name', 'class', 'buffs')
-        self.treeview = ttk.Treeview(scrolled, columns=columns, show='headings')
+        columns = ('id', 'name', 'class', 'minion', 'buffs')
+        displaycolumns = ('name', 'class', 'minion', 'buffs')
+        self.treeview = ttk.Treeview(scrolled, columns=columns, displaycolumns=displaycolumns, show='headings')
 
         self.treeview.heading('id', text=language.get('id'))
         self.treeview.heading('name', text=language.get('name'))
         self.treeview.heading('class', text=language.get('class'))
+        self.treeview.heading('minion', text=language.get('minion'))
         self.treeview.heading('buffs', text=language.get('buffs'))
 
         self.treeview.column('id', width=50, minwidth=50, anchor=tk.CENTER, stretch=tk.YES)
         self.treeview.column('name', width=100, minwidth=100, anchor=tk.CENTER, stretch=tk.YES)
         self.treeview.column('class', width=100, minwidth=100, anchor=tk.CENTER, stretch=tk.YES)
+        self.treeview.column('minion', width=100, minwidth=100, anchor=tk.CENTER, stretch=tk.YES)
         self.treeview.column('buffs', width=100, minwidth=100, anchor=tk.CENTER, stretch=tk.YES)
 
         self.treeview.configure(yscrollcommand=vertical_scrollbar.set)
@@ -617,7 +620,8 @@ class DamagePage(ttk.Frame):
         container.pack(side=tk.TOP, fill=tk.BOTH, expand=tk.YES)
         
         columns = ('rank', 'id', 'name', 'class', 'damage')
-        self.treeview = ttk.Treeview(container, columns=columns, show='headings')
+        displaycolumns = ('rank', 'name', 'class', 'damage')
+        self.treeview = ttk.Treeview(container, columns=columns, displaycolumns=displaycolumns, show='headings')
         self.treeview.heading('rank', text=language.get('rank'))
         self.treeview.heading('id', text=language.get('id'))
         self.treeview.heading('name', text=language.get('name'))
@@ -655,7 +659,9 @@ class HealingPage(ttk.Frame):
         container.pack(side=tk.TOP, fill=tk.BOTH, expand=tk.YES)
         
         columns = ('rank', 'id', 'name', 'class', 'healing')
-        self.treeview = ttk.Treeview(container, columns=columns, show='headings')
+        displaycolumns = ('rank', 'name', 'class', 'healing')
+        
+        self.treeview = ttk.Treeview(container, columns=columns, displaycolumns=displaycolumns, show='headings')
         self.treeview.heading('rank', text=language.get('rank'))
         self.treeview.heading('id', text=language.get('id'))
         self.treeview.heading('name', text=language.get('name'))
@@ -692,7 +698,8 @@ class ReceivedPage(ttk.Frame):
         container.pack(side=tk.TOP, fill=tk.BOTH, expand=tk.YES)
         
         columns = ('rank', 'id', 'name', 'class', 'received')
-        self.treeview = ttk.Treeview(container, columns=columns, show='headings')
+        displaycolumns = ('rank', 'name', 'class', 'received')
+        self.treeview = ttk.Treeview(container, columns=columns, displaycolumns=displaycolumns, show='headings')
         self.treeview.heading('rank', text=language.get('rank'))
         self.treeview.heading('id', text=language.get('id'))
         self.treeview.heading('name', text=language.get('name'))
@@ -858,6 +865,7 @@ class Application(ttk.App):
         self.location_page.treeview.heading('name', text=self.language.get('name'))
         self.location_page.treeview.heading('class', text=self.language.get('class'))
         self.location_page.treeview.heading('buffs', text=self.language.get('buffs'))
+        self.location_page.treeview.heading('minion', text=self.language.get('minion'))
 
         self.footer.copyright_label.configure(text=self.language.get('copyright'))
 
@@ -1082,19 +1090,23 @@ class Application(ttk.App):
         treeview = self.chat_page.treeview
         treeview.insert('', tk.END, values=(id_, name, message, time))
 
-    def insert_location(self, id_: str, name: str, class_: str, buffs: List[str]) -> None:
+    def insert_location(self, id_: str, name: str, class_: str, minion: str, buffs: List[str]) -> None:
         """Insert a new value in the location page treeview.
 
         Args:
             id_: Id column.
             name: Name column.
             class_: Class Column.
+            minion: Minion name.
         """
         treeview = self.location_page.treeview
-        player = treeview.insert('', tk.END, open=True, values=(id_, name, self.language.get(class_), len(buffs)))
+        player = treeview.insert('', tk.END, open=True, values=(id_, name, self.language.get(class_), minion, len(buffs)))
+        # player = treeview.insert('', tk.END, open=True, values=(id_, name, self.language.get(class_), minion, ''))
         
         for buff in buffs:
-            treeview.insert(player, tk.END, values=('', '', '', buff))
+            treeview.insert(player, tk.END, values=('', '', '', '', buff))
+
+        treeview.insert('', tk.END)
 
     def insert_damage(self, rank: str, id_: str, name: str, class_: str, damage: str) -> None:
         """Insert a new value in the damage page treeview.

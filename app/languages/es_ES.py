@@ -29,6 +29,7 @@ LANGUAGE = {
     'received': 'Recibido',
     'rank': 'Clasificación',
     'buffs': 'Mejoras',
+    'minion': 'Secuaces',
     'reset': 'Reiniciar',
     'ascending': 'Ascendente',
     'descending': 'Descendente',
