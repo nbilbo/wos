@@ -6,8 +6,8 @@ class Settings(object):
         # self.server_port = 15403
 
         # br-tourmaline
-        self.sniff_filter = 'tcp port 15103'
         self.server_port = 15103
+        self.sniff_filter = f'tcp port {self.server_port}'
 
         # self.dark_theme = 'darkly'
         # self.light_theme = 'cosmo'
