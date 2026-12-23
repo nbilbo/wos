@@ -1,3 +1,4 @@
+
 # default.
 import logging
 import os
@@ -788,7 +789,6 @@ class Constructor(object):
     def refresh_application_location(self) -> None:
         """Refreshes the player roster and schedules the next update.
         """
-        self.location.clear()
         players = self.location.get_players()
 
         self.application.clear_location()
