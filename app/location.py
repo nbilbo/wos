@@ -111,7 +111,7 @@ class Location:
         with filename.open('r', encoding='utf-8') as file:
             return json.load(file)
 
-    def load_void_mob_types(self) -> Dict:
+    def load_void_mob_types(self) -> List:
         """Load minion types that should be ignored.
 
         Returns:
@@ -119,7 +119,7 @@ class Location:
             associated data. Returns an empty dictionary if the file is absent.
         """
         if not self.VOID_MOB_TYPES.exists():
-            return {}
+            return []
 
         with self.VOID_MOB_TYPES.open('r', encoding='utf-8') as file:
             return json.load(file)
@@ -196,7 +196,8 @@ class Location:
 
             if expiry is not None:
                 minutes, seconds = divmod(int(expiry - now), 60)
-                text = f'{text} ({minutes}:{seconds:02d})'
+                # text = f'{item} {text} ({minutes}:{seconds:02d})'
+                text = f'({minutes}:{seconds:02d}) {text} {item} '
 
             texts.append(text)
 
