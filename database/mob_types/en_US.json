@@ -3315,7 +3315,7 @@
   "4060": {"name": "Bruxa Jovem", "level": 2427},
   "4061": {"name": "Bruxa Jovem", "level": 2427},
   "4062": {"name": "Boneco de Neve", "level": 2523},
-  "4063": {"name": "Boneco de Neve", "level": 2523},
+  "4063": {"name": "Snowman", "level": 2523},
   "4064": {"name": "Grinch", "level": 2524},
   "4065": {"name": "Grinch", "level": 2524},
   "4066": {"name": "Rainha da Neve", "level": 2530},
@@ -19117,6 +19117,8 @@
   "21810": {"name": "Ataman", "level": 5475},
   "21811": {"name": "Escaravelho"},
   "21812": {"name": "Esqueleto Arqueiro"},
-  "21813": {"name": "Esqueleto Arqueiro Amaldiçoado"}
+  "21813": {"name": "Esqueleto Arqueiro Amaldiçoado"},
+  "22589": {"name": "Snowbeart"},
+  "22533": {"name": "Crimson Goat"}
 }
 
