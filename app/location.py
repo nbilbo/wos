@@ -1,4 +1,3 @@
-
 # default.
 import json
 import logging
@@ -18,7 +17,8 @@ class Location:
     """Tracks the players in the current area.
 
     The roster is reset when an area is loaded (tag 7), players are added by
-    location messages (tag 25) and removed when their entity leaves (tag 13).
+    location messages (tag 25) and removed when their entity leaves (tag 13)
+    or dies (tag 14).
 
     Consumable buffs and minion ownership are also tracked for each player.
     """
@@ -27,6 +27,9 @@ class Location:
     REMOVE_TAG = 13
     TAG = 25
     PLAYER_ID_MIN = 0x00000100
+    # Death: u16 corpse number, u32 entity id, u32 zero, 2 more bytes.
+    DEATH_TAG = 14
+    DEATH_BODY_SIZE = 12
     MAX_CLASS_ID = 20
 
     BUFF_TAG = 429
@@ -49,7 +52,7 @@ class Location:
 
         # A dictionary used as an ordered set of player ids.
         self.players: Dict[int, None] = {}
-        self.spawn_owners: Dict[int, Tuple[int]] = {}
+        self.spawn_owners: Dict[int, Tuple[int, int]] = {}
 
         # player id -> slot -> (item id, expiry in epoch seconds or None)
         self.buffs: Dict[int, Dict] = {}
@@ -115,8 +118,8 @@ class Location:
         """Load minion types that should be ignored.
 
         Returns:
-            A dictionary containing the excluded minion type IDs and their
-            associated data. Returns an empty dictionary if the file is absent.
+            A list containing the excluded minion type IDs and their
+            associated data. Returns an empty list if the file is absent.
         """
         if not self.VOID_MOB_TYPES.exists():
             return []
@@ -244,8 +247,23 @@ class Location:
         with self.lock:
             return tuple(self.players)
 
+    def remove_entity(self, entity_id: int) -> None:
+        """Remove a player or minion that left the area or died.
+
+        Args:
+            entity_id: ID of the removed entity. A player loses the buffs and
+                the minion; a minion is detached from its owner.
+        """
+        with self.lock:
+            self.players.pop(entity_id, None)
+            self.buffs.pop(entity_id, None)
+
+            for owner_id, (_, minion_id) in list(self.spawn_owners.items()):
+                if entity_id in (owner_id, minion_id):
+                    del self.spawn_owners[owner_id]
+
     def read(self, tag: int, body: bytes) -> bool:
-        """Process an area, location, removal or buff message.
+        """Process an area, location, removal, death or buff message.
 
         Area messages clear the current roster and associated data. Location
         messages register valid players, removal messages delete an entity
@@ -272,15 +290,11 @@ class Location:
             return True
 
         if tag == self.REMOVE_TAG and len(body) == 4:
-            entity_id = struct.unpack('<I', body)[0]
+            self.remove_entity(struct.unpack('<I', body)[0])
+            return True
 
-            with self.lock:
-                self.players.pop(entity_id, None)
-                self.buffs.pop(entity_id, None)
-                for owner_id, (_, minion_id) in list(self.spawn_owners.items()):
-                    if entity_id in (owner_id, minion_id):
-                        del self.spawn_owners[owner_id]
-
+        if tag == self.DEATH_TAG and len(body) == self.DEATH_BODY_SIZE:
+            self.remove_entity(struct.unpack_from('<I', body, 2)[0])
             return True
 
         if tag == self.BUFF_TAG:
