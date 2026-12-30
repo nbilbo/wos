@@ -118,8 +118,8 @@ class Location:
         """Load minion types that should be ignored.
 
         Returns:
-            A list containing the excluded minion type IDs and their
-            associated data. Returns an empty list if the file is absent.
+            A list containing the excluded minion type IDs. 
+            Returns an empty list if the file is absent.
         """
         if not self.VOID_MOB_TYPES.exists():
             return []
@@ -262,6 +262,28 @@ class Location:
                 if entity_id in (owner_id, minion_id):
                     del self.spawn_owners[owner_id]
 
+    def read_count(self, body: bytes) -> Tuple[int, int]:
+        """Read the player count, a variable length integer.
+
+        Each byte holds 7 bits, least significant first; the high bit means
+        that another byte follows (137 is sent as 89 01).
+
+        Args:
+            body: Raw location message body.
+
+        Returns:
+            The count and the number of bytes it takes.
+        """
+        count = 0
+
+        for index, byte in enumerate(body[:5]):
+            count |= (byte & 0x7F) << (7 * index)
+
+            if not byte & 0x80:
+                return count, index + 1
+
+        return 0, 0
+
     def read(self, tag: int, body: bytes) -> bool:
         """Process an area, location, removal, death or buff message.
 
@@ -272,8 +294,8 @@ class Location:
 
         Args:
             tag: Message identifier.
-            body: Raw message body. Location messages contain a one-byte
-                player count followed by 32-bit little-endian entity IDs.
+            body: Raw message body. Location messages contain a variable
+                length player count followed by 32-bit little-endian entity IDs.
                 Removal messages contain one 32-bit entity ID. Buff messages
                 contain the structure defined by BUFF_BODY.
 
@@ -303,13 +325,13 @@ class Location:
         if tag != self.TAG or not body:
             return False
 
-        count = body[0]
+        count, offset = self.read_count(body)
 
-        if len(body) < 1 + count * 4:
+        if not offset or len(body) < offset + count * 4:
             logging.error('Location body too short | count=%d | size=%d', count, len(body))
             return False
 
-        ids = struct.unpack_from(f'<{count}I', body, 1)
+        ids = struct.unpack_from(f'<{count}I', body, offset)
 
         with self.lock:
             for entity_id in ids:
