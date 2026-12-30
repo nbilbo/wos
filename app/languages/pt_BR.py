@@ -31,6 +31,7 @@ LANGUAGE = {
     'buffs': 'Melhorias',
     'minion': 'Lacaios',
     'reset': 'Resetar',
+    'save': 'Salvar',
     'ascending': 'Ascendente',
     'descending': 'Descendente',
     'export': 'Exportar',

@@ -30,6 +30,7 @@ LANGUAGE = {
     'buffs': 'Buffs',
     'minion': 'Minion',
     'reset': 'Reset',
+    'save': 'Save',
     'ascending': 'Ascending',
     'descending': 'Descending',
     'export': 'Export',

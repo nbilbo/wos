@@ -31,6 +31,7 @@ LANGUAGE = {
     'buffs': 'Mejoras',
     'minion': 'Secuaces',
     'reset': 'Reiniciar',
+    'save': 'Guardar',
     'ascending': 'Ascendente',
     'descending': 'Descendente',
     'export': 'Exportación',
