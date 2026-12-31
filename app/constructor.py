@@ -799,12 +799,23 @@ class Constructor(object):
 
         self.application.clear_location()
         self.application.set_location_total(str(len(players))) 
+        sorted_players = []
 
         for player_id in players:
             player_name = self.identity.players_name.get(str(player_id), str(player_id))
             player_class = self.identity.players_class.get(str(player_id), -1)
             player_class_name = self.identity.classes.get(str(player_class))
-            self.application.insert_location(player_id, player_name, player_class_name, self.location.describe_mob_type(player_id), self.location.describe_buffs(player_id))
+            sorted_players.append((player_id, player_name, player_class_name))
+
+        # sorted_players = sorted(sorted_players, key=lambda value: value[1])
+        # sorted_players = sorted(sorted_players, key=lambda value: self.application.language.get(value[2]))
+        sorted_players = sorted(sorted_players, key=lambda value: (self.application.language.get(value[2]), value[1]))
+
+        for player in sorted_players:
+            player_id, player_name, player_class_name = player
+            minion = self.location.describe_mob_type(player_id)
+            buffs = self.location.describe_buffs(player_id)
+            self.application.insert_location(player_id, player_name, player_class_name, minion, buffs)
             
         self.application.after(1000, self.refresh_application_location)
 

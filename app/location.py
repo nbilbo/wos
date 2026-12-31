@@ -200,7 +200,8 @@ class Location:
             if expiry is not None:
                 minutes, seconds = divmod(int(expiry - now), 60)
                 # text = f'{item} {text} ({minutes}:{seconds:02d})'
-                text = f'({minutes}:{seconds:02d}) {text} {item} '
+                # text = f'({minutes}:{seconds:02d}) {text} {item} '
+                text = f'({minutes}:{seconds:02d}) {text}'
 
             texts.append(text)
 
@@ -222,9 +223,9 @@ class Location:
         if type_id is None:
             return ''
 
-        name = self.mob_types.get(str(type_id), {}).get('name', '')
+        name = self.mob_types.get(str(type_id), {}).get('name', str(type_id))
 
-        return f'{type_id} {name}'
+        return f'{name}'
 
     def is_player(self, entity_id: int) -> bool:
         """Check whether an entity ID matches the player ID format.

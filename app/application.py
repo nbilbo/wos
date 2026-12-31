@@ -21,6 +21,7 @@ from app.languages.language import Language
 HOME_DIR = Path('.')
 ASSETS_DIR = HOME_DIR / 'assets'
 ICONS_DIR = ASSETS_DIR / 'icons'
+CLASS_ICONS_DIR = ASSETS_DIR / 'class-icons'
 IMAGES_DIR = ASSETS_DIR / 'images'
 
 DARK_ICON = ICONS_DIR / 'dark.png'
@@ -47,7 +48,32 @@ MEMORY_ICON = ICONS_DIR / 'memory.png'
 FOLDER_ICON = ICONS_DIR / 'folder.png'
 CONFIRM_ICON = ICONS_DIR / 'confirm.png'
 EDIT_ICON = ICONS_DIR / 'edit.png'
+QUESTION_ICON = ICONS_DIR / 'question.png'
 WOS_IMG = IMAGES_DIR / 'wos.png'
+
+PALADIN_ICON = CLASS_ICONS_DIR / 'paladin.png'
+PRIEST_ICON = CLASS_ICONS_DIR / 'priest.png'
+MAGE_ICON = CLASS_ICONS_DIR / 'mage.png'
+SEKKER_ICON = CLASS_ICONS_DIR / 'sekker.png'
+TEMPLAR_ICON = CLASS_ICONS_DIR / 'templar.png'
+
+BARBARIAN_ICON = CLASS_ICONS_DIR / 'barbarian.png'
+ROGUE_ICON = CLASS_ICONS_DIR / 'rogue.png'
+SHAMAN_ICON = CLASS_ICONS_DIR / 'shaman.png'
+HUNTER_ICON = CLASS_ICONS_DIR / 'hunter.png'
+CHIEFTAIN_ICON = CLASS_ICONS_DIR / 'chieftain.png'
+
+BLADE_DANCER_ICON = CLASS_ICONS_DIR / 'blade-dancer.png'
+RANGER_ICON = CLASS_ICONS_DIR / 'ranger.png'
+DRUID_ICON = CLASS_ICONS_DIR / 'druid.png'
+WARDEN_ICON = CLASS_ICONS_DIR / 'warden.png'
+BEAST_MASTER_ICON = CLASS_ICONS_DIR / 'beast-master.png'
+
+DEATH_KNIGHT_ICON = CLASS_ICONS_DIR / 'death-knight.png'
+NECROMANCER_ICON = CLASS_ICONS_DIR / 'necromancer.png'
+WARLOCK_ICON = CLASS_ICONS_DIR / 'warlock.png'
+CHARMER_ICON = CLASS_ICONS_DIR / 'charmer.png'
+REAPER_ICON = CLASS_ICONS_DIR / 'reaper.png'
 
 
 def image_tk(path: Path, size: Tuple[int, int] = None) -> ImageTk.PhotoImage:
@@ -462,7 +488,8 @@ class ChatPage(ttk.Frame):
         paned.pack(side=tk.TOP, fill=tk.BOTH, expand=tk.YES)
 
         columns = ('id', 'name', 'message', 'time')
-        self.treeview = ttk.Treeview(paned, columns=columns, show='headings')
+        displaycolumns = ('name', 'message', 'time')
+        self.treeview = ttk.Treeview(paned, columns=columns, displaycolumns=displaycolumns, show='headings')
         self.treeview.heading('id', text=language.get('id'))
         self.treeview.heading('name', text=language.get('name'))
         self.treeview.heading('message', text=language.get('message'))
@@ -577,7 +604,7 @@ class LocationPage(ttk.Frame):
         
         columns = ('id', 'name', 'class', 'minion', 'buffs')
         displaycolumns = ('name', 'class', 'minion', 'buffs')
-        self.treeview = ttk.Treeview(scrolled, columns=columns, displaycolumns=displaycolumns, show='headings')
+        self.treeview = ttk.Treeview(scrolled, columns=columns, displaycolumns=displaycolumns, show='tree headings')
 
         self.treeview.heading('id', text=language.get('id'))
         self.treeview.heading('name', text=language.get('name'))
@@ -585,6 +612,7 @@ class LocationPage(ttk.Frame):
         self.treeview.heading('minion', text=language.get('minion'))
         self.treeview.heading('buffs', text=language.get('buffs'))
 
+        self.treeview.column('#0', width=50, minwidth=50, anchor=tk.CENTER, stretch=tk.YES)
         self.treeview.column('id', width=50, minwidth=50, anchor=tk.CENTER, stretch=tk.YES)
         self.treeview.column('name', width=100, minwidth=100, anchor=tk.CENTER, stretch=tk.YES)
         self.treeview.column('class', width=100, minwidth=100, anchor=tk.CENTER, stretch=tk.YES)
@@ -621,12 +649,13 @@ class DamagePage(ttk.Frame):
         
         columns = ('rank', 'id', 'name', 'class', 'damage')
         displaycolumns = ('rank', 'name', 'class', 'damage')
-        self.treeview = ttk.Treeview(container, columns=columns, displaycolumns=displaycolumns, show='headings')
+        self.treeview = ttk.Treeview(container, columns=columns, displaycolumns=displaycolumns, show='tree headings')
         self.treeview.heading('rank', text=language.get('rank'))
         self.treeview.heading('id', text=language.get('id'))
         self.treeview.heading('name', text=language.get('name'))
         self.treeview.heading('class', text=language.get('class'))
         self.treeview.heading('damage', text=language.get('damage'))
+        self.treeview.column('#0', width=50, minwidth=50, anchor=tk.CENTER, stretch=tk.YES)
         self.treeview.column('rank', width=100, minwidth=100, anchor=tk.CENTER, stretch=tk.YES)
         self.treeview.column('id', width=100, minwidth=100, anchor=tk.CENTER, stretch=tk.YES)
         self.treeview.column('name', width=100, minwidth=100, anchor=tk.CENTER, stretch=tk.YES)
@@ -661,12 +690,13 @@ class HealingPage(ttk.Frame):
         columns = ('rank', 'id', 'name', 'class', 'healing')
         displaycolumns = ('rank', 'name', 'class', 'healing')
         
-        self.treeview = ttk.Treeview(container, columns=columns, displaycolumns=displaycolumns, show='headings')
+        self.treeview = ttk.Treeview(container, columns=columns, displaycolumns=displaycolumns, show='tree headings')
         self.treeview.heading('rank', text=language.get('rank'))
         self.treeview.heading('id', text=language.get('id'))
         self.treeview.heading('name', text=language.get('name'))
         self.treeview.heading('class', text=language.get('class'))
         self.treeview.heading('healing', text=language.get('healing'))
+        self.treeview.column('#0', width=50, minwidth=50, anchor=tk.CENTER, stretch=tk.YES)
         self.treeview.column('rank', width=100, minwidth=100, anchor=tk.CENTER, stretch=tk.YES)
         self.treeview.column('id', width=100, minwidth=100, anchor=tk.CENTER, stretch=tk.YES)
         self.treeview.column('name', width=100, minwidth=100, anchor=tk.CENTER, stretch=tk.YES)
@@ -699,12 +729,13 @@ class ReceivedPage(ttk.Frame):
         
         columns = ('rank', 'id', 'name', 'class', 'received')
         displaycolumns = ('rank', 'name', 'class', 'received')
-        self.treeview = ttk.Treeview(container, columns=columns, displaycolumns=displaycolumns, show='headings')
+        self.treeview = ttk.Treeview(container, columns=columns, displaycolumns=displaycolumns, show='tree headings')
         self.treeview.heading('rank', text=language.get('rank'))
         self.treeview.heading('id', text=language.get('id'))
         self.treeview.heading('name', text=language.get('name'))
         self.treeview.heading('class', text=language.get('class'))
         self.treeview.heading('received', text=language.get('received'))
+        self.treeview.column('#0', width=50, minwidth=50, anchor=tk.CENTER, stretch=tk.YES)
         self.treeview.column('rank', width=100, minwidth=100, anchor=tk.CENTER, stretch=tk.YES)
         self.treeview.column('id', width=100, minwidth=100, anchor=tk.CENTER, stretch=tk.YES)
         self.treeview.column('name', width=100, minwidth=100, anchor=tk.CENTER, stretch=tk.YES)
@@ -746,6 +777,7 @@ class Application(ttk.App):
         self.icon_size = (20, 20)
         self.wos_img = image_tk(WOS_IMG)
         self.memory_icon = image_tk(MEMORY_ICON, self.icon_size)
+        self.class_icons: Dict[str, ImageTk.PhotoImage] = {}
 
         # settings.
         self.settings = Settings()
@@ -951,6 +983,28 @@ class Application(ttk.App):
         self.memory_icon = image_tk(MEMORY_ICON, self.icon_size)
         self.memory_label.configure(image=self.memory_icon)
 
+        self.class_icons['paladin'] = image_tk(PALADIN_ICON, self.icon_size)
+        self.class_icons['priest'] = image_tk(PRIEST_ICON, self.icon_size)
+        self.class_icons['mage'] = image_tk(MAGE_ICON, self.icon_size)
+        self.class_icons['sekker'] = image_tk(SEKKER_ICON, self.icon_size)
+        self.class_icons['templar'] = image_tk(TEMPLAR_ICON, self.icon_size)
+        self.class_icons['barbarian'] = image_tk(BARBARIAN_ICON, self.icon_size)
+        self.class_icons['rogue'] = image_tk(ROGUE_ICON, self.icon_size)
+        self.class_icons['shaman'] = image_tk(SHAMAN_ICON, self.icon_size)
+        self.class_icons['hunter'] = image_tk(HUNTER_ICON, self.icon_size)
+        self.class_icons['chieftain'] = image_tk(CHIEFTAIN_ICON, self.icon_size)
+        self.class_icons['blade dancer'] = image_tk(BLADE_DANCER_ICON, self.icon_size)
+        self.class_icons['ranger'] = image_tk(RANGER_ICON, self.icon_size)
+        self.class_icons['druid'] = image_tk(DRUID_ICON, self.icon_size)
+        self.class_icons['warden'] = image_tk(WARDEN_ICON, self.icon_size)
+        self.class_icons['beast master'] = image_tk(BEAST_MASTER_ICON, self.icon_size)
+        self.class_icons['death knight'] = image_tk(DEATH_KNIGHT_ICON, self.icon_size)
+        self.class_icons['necromancer']  = image_tk(NECROMANCER_ICON, self.icon_size)
+        self.class_icons['warlock']  = image_tk(WARLOCK_ICON, self.icon_size)
+        self.class_icons['charmer']  = image_tk(CHARMER_ICON, self.icon_size)
+        self.class_icons['reaper']  = image_tk(REAPER_ICON, self.icon_size)
+        self.class_icons[''] = image_tk(QUESTION_ICON, self.icon_size)
+
     def active_dark_mode(self) -> None:
         """Active the dark theme mode.
         """
@@ -1100,7 +1154,9 @@ class Application(ttk.App):
             minion: Minion name.
         """
         treeview = self.location_page.treeview
-        player = treeview.insert('', tk.END, open=True, values=(id_, name, self.language.get(class_), minion, len(buffs)))
+        icon = self.class_icons.get(class_, self.class_icons[''])
+        player = treeview.insert('', tk.END, open=True, image=icon, values=(id_, name, self.language.get(class_), minion, len(buffs)))
+        # player = treeview.insert('', tk.END, open=True, values=(id_, name, self.language.get(class_), minion, len(buffs)))
         # player = treeview.insert('', tk.END, open=True, values=(id_, name, self.language.get(class_), minion, ''))
         
         for buff in buffs:
@@ -1119,7 +1175,8 @@ class Application(ttk.App):
             damage: Damge column.
         """
         treeview = self.meter_page.damage_page.treeview
-        treeview.insert('', tk.END, values=(rank, id_, name, self.language.get(class_), damage))
+        icon = self.class_icons.get(class_, self.class_icons[''])
+        treeview.insert('', tk.END, image=icon, values=(rank, id_, name, self.language.get(class_), damage))
 
     def insert_healing(self, rank: str, id_: str, name: str, class_: str, healing: str) -> None:
         """Insert a new value in the healing page treeview.
@@ -1132,7 +1189,8 @@ class Application(ttk.App):
             healing: Healing column.
         """
         treeview = self.meter_page.healing_page.treeview
-        treeview.insert('', tk.END, values=(rank, id_, name, self.language.get(class_), healing))
+        icon = self.class_icons.get(class_, self.class_icons[''])
+        treeview.insert('', tk.END, image=icon, values=(rank, id_, name, self.language.get(class_), healing))
 
     def insert_received(self, rank: str, id_: str, name: str, class_: str, received: str) -> None:
         """Insert a new value in the received page treeview.
@@ -1145,7 +1203,8 @@ class Application(ttk.App):
             received: Received column.
         """
         treeview = self.meter_page.received_page.treeview
-        treeview.insert('', tk.END, values=(rank, id_, name, self.language.get(class_), received))
+        icon = self.class_icons.get(class_, self.class_icons[''])
+        treeview.insert('', tk.END, image=icon, values=(rank, id_, name, self.language.get(class_), received))
 
     def focus_chat_keyword_entry(self) -> None:
         """Focuses the keyword input widget on the chat page.
